@@ -1,74 +1,75 @@
-# Mobile_Activity14 – TareasApp
+# Mobile_Activity14
 
-App SwiftUI (MVVM) con login JWT y CRUD de tareas, conectada por HTTPS (Nginx) al API dockerizado en la VM `10.14.255.75`.
+## Part 1 · Create the SwiftUI app
 
-## Estructura
+Create a SwiftUI app with:
+
+- A simple login screen (email and password) with a single user role.
+- A CRUD of anything you want (for example tasks, products, events or books): list, create, update and delete.
+- MVVM: all logic lives in the ViewModel. The data operations live in a service; views contain no data or networking code.
+- Error handling: when something goes wrong, show the user a descriptive message that explains what happened (for example, "The title is required" instead of "Error").
+
+> Tip: in this part you can start with your data in memory. If your ViewModel uses a service, in Part 2 you only change the service to call your API.
+
+## Part 2 · Connect it to your API on the VM
+
+Connect your app to the API you built in Security Activity 10, running dockerized on your VM:
+
+- Database and endpoints: create the table for your resource in postgres-db and add the CRUD endpoints to your API:
+  - `GET /<resource>`
+  - `POST /<resource>`
+  - `PUT /<resource>/:id`
+  - `DELETE /<resource>/:id`
+- JWT: your login calls `POST /login`, keeps the token (not in UserDefaults) and sends it on every request with the header `Authorization: Bearer <token>`. All CRUD endpoints are protected with the `verificarToken` middleware from Activity 10.
+- SQL injection prevention: every query that uses data sent by the user must be protected. Use one of these techniques:
+  - Parameterized queries: use placeholders and an array of values, as the secure app.js from Activity 10 does:
+    `pool.query('DELETE FROM tasks WHERE id = $1', [id])`
+  - ORM (for example Sequelize or Prisma): use its methods instead of writing SQL:
+    `Task.destroy({ where: { id } })`
+  - ⚠️ An ORM does not protect you if you write raw SQL with interpolation, as in `sequelize.query(...${id})` or Prisma's `$queryRawUnsafe`.
+
+  ❌ Never build SQL by concatenating strings with user data.
+- HTTPS: the app calls your API over HTTPS through Nginx.
+- Error handling: if a request to the API fails, show the user a descriptive message that explains what happened (for example, "Your session expired, please log in again" or "Check your connection").
+
+⚠️ To test from the simulator, install your local CA:
 
 ```
-TareasApp/                  Proyecto de Xcode
-  TareasApp.xcodeproj
-  TareasApp/
-    Model/       Tarea, APIError (mensajes para el usuario)
-    Service/     TareaService (todas las peticiones HTTPS), APIModels (JSON),
-                 PinnedSessionDelegate (certificate pinning)
-    Resources/   ca.cer (certificado PÚBLICO de la CA local, formato DER)
-    ViewModel/   TareaViewModel (toda la lógica: login, CRUD, validaciones, errores)
-    Views/       ContentView, LoginView, TareaListView, TareaFormView (solo UI)
-api/                        API de Node (Actividad 10 + CRUD de tareas)
-  app.js, Dockerfile, .env.example, tareas.sql
+xcrun simctl keychain booted add-root-cert ~/certs/ca.crt
 ```
 
-## API
+Never copy ca.key or server.key into your project.
 
-| Método | Ruta            | Protegida      | Descripción          |
-|--------|-----------------|----------------|----------------------|
-| POST   | /login          | no             | Regresa el token JWT |
-| GET    | /tareas         | verificarToken | Lista las tareas     |
-| POST   | /tareas         | verificarToken | Crea una tarea       |
-| PUT    | /tareas/:id     | verificarToken | Actualiza una tarea  |
-| DELETE | /tareas/:id     | verificarToken | Elimina una tarea    |
+⚠️ Your VM is only reachable from the campus network or the VPN.
 
-Todas las consultas usan parámetros (`$1`, `$2`...), por ejemplo
-`pool.query('DELETE FROM tareas WHERE id = $1', [id])`. Nunca se concatena SQL.
+This is part of the activity Security Activity 11, add certificate pinning to your app.
 
-### Desplegar en la VM
+⚠️ Important: this activity is the base of your individual interview. You will explain your code and modify it live. Code you cannot explain will not be credited.
 
-```bash
-cd ~/web_api
-docker exec -i postgres-db psql -U admin -d biblioteca < tareas.sql   # solo la primera vez
-docker build -t node-app .
-docker stop node-server && docker rm node-server
-docker run -d --name node-server --network app-network --env-file .env node-app
-docker restart nginx-proxy
-```
+## Clean Code
 
-## Correr la app en el simulador
+- Descriptive names for variables and functions.
+- Short functions with one responsibility.
+- Consistent indentation and formatting.
+- No duplicated code (DRY).
+- Error handling: no `try!` and no ignored errors.
 
-1. Conectarse a la red del campus o a la VPN.
-2. Copiar la CA a la Mac: `scp admin01@10.14.255.75:certs/ca.crt ~/certs/ca.crt`
-3. Con el simulador abierto: `xcrun simctl keychain booted add-root-cert ~/certs/ca.crt`
-4. Abrir `TareasApp/TareasApp.xcodeproj` y correr.
-5. Iniciar sesión con un usuario registrado con `POST /registro` (Actividad 10).
+## Submissions
 
-> Nunca se copian `ca.key` ni `server.key` al proyecto.
+- GitHub repository or a .zip with the app project folder (a folder named the same as the project, containing another folder with the same name and the .xcodeproj file).
+- GitHub repository or a .zip of your API (app.js, Dockerfile and .env.example). Do not include .env or any .key file.
+- A video (max. 5 minutes) showing:
+  - `docker ps` on your VM with your containers running.
+  - Login and the four CRUD operations working in the app, connected to your API.
+  - At least one error message shown to the user.
+  - A walk through your ViewModel, your service and one of your new API endpoints.
+- Delivery method: Canvas, using the Submit Assignment button at the top of this screen.
 
-## Certificate pinning (bonus)
+## Evaluation
 
-`PinnedSessionDelegate` valida el certificado del servidor usando **solo** `ca.cer` como raíz de
-confianza (`SecTrustSetAnchorCertificatesOnly`). Si el certificado no fue firmado por nuestra CA
-(por ejemplo, un proxy MITM), la conexión se cancela y el usuario ve
-"Conexión rechazada: el certificado del servidor no fue firmado por nuestra CA."
-
-`ca.cer` se generó con `openssl x509 -in ca.crt -outform der -out ca.cer`.
-
-**Demo:** cambia temporalmente `baseURL` en `TareaService` a `https://www.apple.com` e intenta iniciar
-sesión: el certificado de Apple es válido para el sistema, pero no es de nuestra CA, así que la app lo rechaza.
-
-## Mensajes de error que ve el usuario
-
-- "El título es obligatorio." (guardar con el título vacío)
-- "Email o contraseña incorrectos." (login con contraseña mala)
-- "Tu sesión expiró, inicia sesión de nuevo." (token vencido, 15 min → regresa al login)
-- "No se pudo conectar con el servidor. Revisa tu conexión (red del campus o VPN)."
-- "Conexión rechazada: el certificado del servidor no fue firmado por nuestra CA." (pinning)
-- "La tarea no existe" y demás mensajes que manda el API.
+- (20%) CRUD operations: the app performs Create, Read, Update and Delete, and the list updates after each operation, following MVVM and clean code principles.
+- (20%) JWT authentication: the login gets the token from POST /login, the app sends it on every request (Authorization: Bearer <token>) without storing it in UserDefaults, and the API endpoints are protected with verificarToken.
+- (20%) API deployed on the VM: the CRUD endpoints run dockerized on your VM and prevent SQL injection with parameterized queries or an ORM.
+- (20%) Error handling: errors are handled and the user always sees a descriptive message that explains what happened.
+- (20%) HTTPS with the server certificate: the app connects to your API over HTTPS through Nginx, validating the certificate signed by your local CA.
+- Bonus (+10%): certificate pinning integrated and working.
