@@ -134,6 +134,91 @@ app.post('/libros', verificarToken, soloRol('admin'), async (req, res) => {
   }
 });
 
+// Tareas: CRUD protegido con JWT y consultas parametrizadas ($1, $2...)
+function validarTarea(body) {
+  const { titulo, completada } = body || {};
+  if (typeof titulo !== 'string' || !titulo.trim()) {
+    return { error: 'El título es obligatorio' };
+  }
+  if (titulo.trim().length > 100) {
+    return { error: 'El título no puede tener más de 100 caracteres' };
+  }
+  return { titulo: titulo.trim(), completada: completada === true };
+}
+
+function validarId(idTexto) {
+  const id = Number(idTexto);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+app.get('/tareas', verificarToken, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, titulo, completada FROM tareas ORDER BY id');
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error en GET /tareas:', error);
+    res.status(500).json({ error: 'Error al obtener las tareas' });
+  }
+});
+
+app.post('/tareas', verificarToken, async (req, res) => {
+  try {
+    const tarea = validarTarea(req.body);
+    if (tarea.error) {
+      return res.status(400).json({ error: tarea.error });
+    }
+    const result = await pool.query(
+      'INSERT INTO tareas (titulo, completada) VALUES ($1, $2) RETURNING id, titulo, completada',
+      [tarea.titulo, tarea.completada]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error en POST /tareas:', error);
+    res.status(500).json({ error: 'Error al crear la tarea' });
+  }
+});
+
+app.put('/tareas/:id', verificarToken, async (req, res) => {
+  try {
+    const id = validarId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: 'El id de la tarea no es válido' });
+    }
+    const tarea = validarTarea(req.body);
+    if (tarea.error) {
+      return res.status(400).json({ error: tarea.error });
+    }
+    const result = await pool.query(
+      'UPDATE tareas SET titulo = $1, completada = $2 WHERE id = $3 RETURNING id, titulo, completada',
+      [tarea.titulo, tarea.completada, id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'La tarea no existe' });
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Error en PUT /tareas:', error);
+    res.status(500).json({ error: 'Error al actualizar la tarea' });
+  }
+});
+
+app.delete('/tareas/:id', verificarToken, async (req, res) => {
+  try {
+    const id = validarId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: 'El id de la tarea no es válido' });
+    }
+    const result = await pool.query('DELETE FROM tareas WHERE id = $1', [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'La tarea no existe' });
+    }
+    res.status(204).send();
+  } catch (error) {
+    console.error('Error en DELETE /tareas:', error);
+    res.status(500).json({ error: 'Error al eliminar la tarea' });
+  }
+});
+
 app.listen(3000, () => {
   console.log('Servidor corriendo en puerto 3000');
 });
