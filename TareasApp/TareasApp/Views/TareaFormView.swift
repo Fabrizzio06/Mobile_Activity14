@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Formulario para crear una tarea nueva o editar una existente.
 struct TareaFormView: View {
     @Environment(\.dismiss) private var dismiss
     let viewModel: TareaViewModel

@@ -7,7 +7,6 @@
 
 import Foundation
 
-/// Errores que el usuario puede ver, cada uno con un mensaje que explica qué pasó.
 enum APIError: LocalizedError {
     case invalidCredentials
     case sessionExpired
@@ -27,10 +26,8 @@ enum APIError: LocalizedError {
         }
     }
 
-    /// Traduce un error de red de URLSession a un mensaje entendible.
     static func from(_ urlError: URLError) -> APIError {
         switch urlError.code {
-        // .cancelled: PinnedSessionDelegate cancela la conexión si el certificado no es de nuestra CA.
         case .cancelled, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
              .serverCertificateHasBadDate, .serverCertificateNotYetValid, .secureConnectionFailed:
             .untrustedServer

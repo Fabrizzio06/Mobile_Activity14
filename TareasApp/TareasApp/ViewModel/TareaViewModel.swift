@@ -13,20 +13,15 @@ class TareaViewModel {
     var tareas: [Tarea] = []
     var isLoggedIn = false
     var isLoading = false
-    /// Error de la pantalla de login o de la lista.
     var errorMessage: String?
-    /// Error del formulario de crear/editar (se muestra dentro del sheet).
     var formErrorMessage: String?
 
     private let service = TareaService()
 
-    /// Permite usar errorMessage con .alert(isPresented:).
     var showError: Bool {
         get { errorMessage != nil }
         set { if !newValue { errorMessage = nil } }
     }
-
-    // MARK: - Sesión
 
     func login(email: String, password: String) async {
         errorMessage = nil
@@ -52,8 +47,6 @@ class TareaViewModel {
         isLoggedIn = false
     }
 
-    // MARK: - CRUD
-
     func loadTareas() async {
         isLoading = true
         defer { isLoading = false }
@@ -64,7 +57,6 @@ class TareaViewModel {
         }
     }
 
-    /// Crea una tarea nueva, o actualiza `tarea` si se está editando. Regresa true si se guardó.
     func saveTarea(titulo: String, completada: Bool, editing tarea: Tarea?) async -> Bool {
         formErrorMessage = nil
         let cleanTitulo = clean(titulo)
@@ -101,9 +93,6 @@ class TareaViewModel {
         }
     }
 
-    // MARK: - Helpers privados
-
-    /// Regresa el mensaje para el usuario. Si la sesión expiró, cierra la sesión y lo manda al login.
     private func message(for error: Error) -> String {
         let apiError = error as? APIError ?? .unexpected
         let text = apiError.errorDescription ?? "Ocurrió un error inesperado."

@@ -7,8 +7,6 @@
 
 import Foundation
 
-// Cuerpos JSON que se envían y reciben del API.
-
 struct LoginRequest: Encodable {
     let email: String
     let password: String
@@ -23,7 +21,6 @@ struct TareaRequest: Encodable {
     let completada: Bool
 }
 
-/// Formato de los errores del API: { "error": "El título es obligatorio" }
 struct ErrorResponse: Decodable {
     let error: String
 }

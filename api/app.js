@@ -23,7 +23,6 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
-// Middleware: valida el token
 function verificarToken(req, res, next) {
   const [tipo, token] = (req.headers.authorization || '').split(' ');
   if (tipo !== 'Bearer' || !token) {
@@ -40,7 +39,6 @@ function verificarToken(req, res, next) {
   }
 }
 
-// Middleware: exige un rol
 function soloRol(rol) {
   return (req, res, next) => {
     if (req.usuario.rol !== rol) {
@@ -50,7 +48,6 @@ function soloRol(rol) {
   };
 }
 
-// Registro
 app.post('/registro', async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -72,7 +69,6 @@ app.post('/registro', async (req, res) => {
   }
 });
 
-// Login
 app.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -101,12 +97,10 @@ app.post('/login', async (req, res) => {
   }
 });
 
-// Perfil del usuario autenticado
 app.get('/perfil', verificarToken, (req, res) => {
   res.json({ id: req.usuario.sub, rol: req.usuario.rol, exp: req.usuario.exp });
 });
 
-// Libros
 app.get('/libros', verificarToken, async (req, res) => {
   try {
     const result = await pool.query('SELECT titulo, autor FROM libros');
@@ -134,7 +128,6 @@ app.post('/libros', verificarToken, soloRol('admin'), async (req, res) => {
   }
 });
 
-// Tareas: CRUD protegido con JWT y consultas parametrizadas ($1, $2...)
 function validarTarea(body) {
   const { titulo, completada } = body || {};
   if (typeof titulo !== 'string' || !titulo.trim()) {

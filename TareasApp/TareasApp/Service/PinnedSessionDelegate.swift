@@ -7,9 +7,6 @@
 
 import Foundation
 
-/// Certificate pinning: solo confía en el servidor si su certificado fue firmado por
-/// nuestra CA local (Resources/ca.cer). Ignora las CAs del sistema, así que un proxy MITM
-/// con otro certificado es rechazado aunque esté instalado como confiable en el dispositivo.
 nonisolated final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
     private let pinnedCA: SecCertificate?
 
@@ -25,13 +22,11 @@ nonisolated final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
             return (.performDefaultHandling, nil)
         }
         guard isTrusted(serverTrust, host: challenge.protectionSpace.host) else {
-            // El certificado no viene de nuestra CA: se cancela la conexión.
             return (.cancelAuthenticationChallenge, nil)
         }
         return (.useCredential, URLCredential(trust: serverTrust))
     }
 
-    /// Valida la cadena del servidor usando como única raíz de confianza nuestra CA.
     private func isTrusted(_ serverTrust: SecTrust, host: String) -> Bool {
         guard let pinnedCA else { return false }
         let policy = SecPolicyCreateSSL(true, host as CFString)
@@ -41,7 +36,6 @@ nonisolated final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
         return isConfigured && SecTrustEvaluateWithError(serverTrust, nil)
     }
 
-    /// Carga ca.cer (formato DER) del bundle de la app.
     private static func loadPinnedCA() -> SecCertificate? {
         guard let url = Bundle.main.url(forResource: "ca", withExtension: "cer") else { return nil }
         do {

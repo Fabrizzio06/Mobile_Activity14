@@ -1,12 +1,7 @@
-# Secretos: nunca se suben
 .env
 *.key
 *.pem
-
-# Node
 node_modules/
-
-# Xcode
 xcuserdata/
 DerivedData/
 .DS_Store

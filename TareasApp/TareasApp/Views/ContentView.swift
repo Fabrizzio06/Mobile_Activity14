@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Muestra el login o la lista de tareas según haya sesión.
 struct ContentView: View {
     @State private var viewModel = TareaViewModel()
 
