@@ -21,7 +21,7 @@ enum APIError: LocalizedError {
         case .invalidCredentials: "Email o contraseña incorrectos."
         case .sessionExpired: "Tu sesión expiró, inicia sesión de nuevo."
         case .noConnection: "No se pudo conectar con el servidor. Revisa tu conexión (red del campus o VPN)."
-        case .untrustedServer: "No se pudo verificar el certificado del servidor. Instala tu CA (ca.crt) en el simulador."
+        case .untrustedServer: "Conexión rechazada: el certificado del servidor no fue firmado por nuestra CA."
         case .server(let message): message
         case .unexpected: "Ocurrió un error inesperado. Intenta de nuevo."
         }
@@ -30,7 +30,8 @@ enum APIError: LocalizedError {
     /// Traduce un error de red de URLSession a un mensaje entendible.
     static func from(_ urlError: URLError) -> APIError {
         switch urlError.code {
-        case .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
+        // .cancelled: PinnedSessionDelegate cancela la conexión si el certificado no es de nuestra CA.
+        case .cancelled, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
              .serverCertificateHasBadDate, .serverCertificateNotYetValid, .secureConnectionFailed:
             .untrustedServer
         default:

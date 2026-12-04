@@ -9,7 +9,9 @@ TareasApp/                  Proyecto de Xcode
   TareasApp.xcodeproj
   TareasApp/
     Model/       Tarea, APIError (mensajes para el usuario)
-    Service/     TareaService (todas las peticiones HTTPS), APIModels (JSON)
+    Service/     TareaService (todas las peticiones HTTPS), APIModels (JSON),
+                 PinnedSessionDelegate (certificate pinning)
+    Resources/   ca.cer (certificado PÚBLICO de la CA local, formato DER)
     ViewModel/   TareaViewModel (toda la lógica: login, CRUD, validaciones, errores)
     Views/       ContentView, LoginView, TareaListView, TareaFormView (solo UI)
 api/                        API de Node (Actividad 10 + CRUD de tareas)
@@ -50,11 +52,23 @@ docker restart nginx-proxy
 
 > Nunca se copian `ca.key` ni `server.key` al proyecto.
 
+## Certificate pinning (bonus)
+
+`PinnedSessionDelegate` valida el certificado del servidor usando **solo** `ca.cer` como raíz de
+confianza (`SecTrustSetAnchorCertificatesOnly`). Si el certificado no fue firmado por nuestra CA
+(por ejemplo, un proxy MITM), la conexión se cancela y el usuario ve
+"Conexión rechazada: el certificado del servidor no fue firmado por nuestra CA."
+
+`ca.cer` se generó con `openssl x509 -in ca.crt -outform der -out ca.cer`.
+
+**Demo:** cambia temporalmente `baseURL` en `TareaService` a `https://www.apple.com` e intenta iniciar
+sesión: el certificado de Apple es válido para el sistema, pero no es de nuestra CA, así que la app lo rechaza.
+
 ## Mensajes de error que ve el usuario
 
 - "El título es obligatorio." (guardar con el título vacío)
 - "Email o contraseña incorrectos." (login con contraseña mala)
 - "Tu sesión expiró, inicia sesión de nuevo." (token vencido, 15 min → regresa al login)
 - "No se pudo conectar con el servidor. Revisa tu conexión (red del campus o VPN)."
-- "No se pudo verificar el certificado del servidor. Instala tu CA (ca.crt) en el simulador."
+- "Conexión rechazada: el certificado del servidor no fue firmado por nuestra CA." (pinning)
 - "La tarea no existe" y demás mensajes que manda el API.

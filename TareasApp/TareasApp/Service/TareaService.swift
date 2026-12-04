@@ -11,6 +11,11 @@ import Foundation
 class TareaService {
     private let baseURL = "https://10.14.255.75"
 
+    /// Sesión con certificate pinning: solo acepta certificados firmados por nuestra CA (ca.cer).
+    private let session = URLSession(configuration: .default,
+                                     delegate: PinnedSessionDelegate(),
+                                     delegateQueue: nil)
+
     /// El token solo vive en memoria (no en UserDefaults): al cerrar la app se pierde.
     private var token: String?
 
@@ -91,7 +96,7 @@ class TareaService {
     /// Ejecuta la petición y convierte los errores de red en mensajes claros.
     private func load(_ request: URLRequest) async throws -> (Data, URLResponse) {
         do {
-            return try await URLSession.shared.data(for: request)
+            return try await session.data(for: request)
         } catch let urlError as URLError {
             throw APIError.from(urlError)
         }
